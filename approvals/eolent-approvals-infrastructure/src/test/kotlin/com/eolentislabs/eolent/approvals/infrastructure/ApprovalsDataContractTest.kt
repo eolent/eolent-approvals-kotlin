@@ -373,6 +373,7 @@ class ApprovalsDataContractTest
                 it.nextReminderAt = soon
                 it.escalates = true
             }
+            val noDeadline = pending("nd", minutes = 8) { it.nextReminderAt = now.minusSeconds(1) }.second
             pending("waiting", minutes = 7) {
                 it.state = StepStates.WAITING
                 it.dueAt = now.minusSeconds(900)
@@ -380,11 +381,25 @@ class ApprovalsDataContractTest
             }
             inTenant {
                 val due = store.dueSteps(now, 10)
-                assertEquals(listOf(overdueSooner.id, overdueWithFallback.id, reminder.id), due.map { it.id })
+                assertEquals(listOf(overdueSooner.id, overdueWithFallback.id, reminder.id, noDeadline.id), due.map { it.id })
                 assertEquals(listOf(overdueSooner.id), store.dueSteps(now, 1).map { it.id })
                 assertTrue(due.first().escalates)
             }
             inTenant(tenantB) { assertEquals(emptyList(), store.dueSteps(now, 10)) }
+        }
+
+        @Test
+        @Trait("requirement", "X2")
+        fun `a request that changed since it was loaded cannot be saved from the old copy`() {
+            val (r, _) = pending("1")
+            val old = inTenant { assertNotNull(store.findRequest(r.id)) }
+            inUnit {
+                val current = assertNotNull(store.findRequest(r.id))
+                current.version = "v2"
+                store.save(current)
+            }
+            old.version = "v3"
+            assertFailsWith<ConcurrencyConflictException> { inUnit { store.save(old) } }
         }
 
         @Test

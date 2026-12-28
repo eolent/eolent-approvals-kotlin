@@ -263,7 +263,7 @@ internal class MemoryApprovalStore : ApprovalStore {
             .filter {
                 (it.nextReminderAt != null && it.nextReminderAt!! <= now) ||
                     (it.escalates && it.escalatedAt == null && it.dueAt != null && it.dueAt!! <= now)
-            }.sortedWith(compareBy({ it.dueAt }, { it.id.toString() }))
+            }.sortedWith(compareBy({ it.dueAt == null }, { it.dueAt }, { it.id.toString() }))
             .take(max)
             .map { it.copy() }
 }

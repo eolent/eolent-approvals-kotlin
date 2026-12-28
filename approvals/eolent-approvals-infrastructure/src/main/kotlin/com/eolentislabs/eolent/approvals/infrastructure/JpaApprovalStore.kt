@@ -18,8 +18,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 
-private const val MAX_DELEGATIONS = 500
-
 private fun <T> EntityManager.query(
     jpql: String,
     type: Class<T>,
@@ -51,12 +49,16 @@ internal class JpaApprovalStore(
         val row = RequestRow(request.id, createdAt = request.createdAt)
         copy(request, row)
         em.persist(row)
+        request.loadedVersion = request.version
     }
 
-    // The row's version column makes a request that changed since it was loaded fail here or at the commit (PRD X2).
+    // A request that changed since it was loaded fails here when the stored version is another one, or at the flush, where the
+    // row's version column is checked for a change made after this unit read it (PRD X2).
     override fun save(request: ApprovalRequest) {
         val row = em.find(RequestRow::class.java, request.id) ?: throw ConcurrencyConflictException()
+        if (row.etag != request.loadedVersion) throw ConcurrencyConflictException()
         copy(request, row)
+        request.loadedVersion = request.version
     }
 
     override fun findBySubject(
@@ -223,11 +225,18 @@ internal class JpaApprovalStore(
             )
         if (rows.isEmpty()) return emptyList()
         val ids = rows.map { it.id }
-        val steps = em.query("select s from StepRow s where s.requestId in :ids", StepRow::class.java, "ids" to ids)
+        // Only the current step of each request, and the assignments that still wait on it.
+        val steps =
+            em.query(
+                "select s from StepRow s, RequestRow r where r.id in :ids and s.requestId = r.id and s.stepIndex = r.currentStep",
+                StepRow::class.java,
+                "ids" to ids,
+            )
         val waiting =
             em
                 .query(
-                    "select a from AssignmentRow a where a.requestId in :ids and a.approved = false",
+                    "select a from AssignmentRow a, RequestRow r where r.id in :ids and a.requestId = r.id " +
+                        "and a.stepIndex = r.currentStep and a.approved = false",
                     AssignmentRow::class.java,
                     "ids" to ids,
                 ).groupBy { it.requestId }
@@ -291,7 +300,6 @@ internal class JpaApprovalStore(
                 DelegationRow::class.java,
                 "since" to since,
                 *(if (delegator == null) emptyArray() else arrayOf("p" to delegator)),
-                limit = MAX_DELEGATIONS,
             ).map(::toDomain)
 
     // ----- the job
@@ -304,7 +312,7 @@ internal class JpaApprovalStore(
             .query(
                 "select s from StepRow s where s.state = :current and ((s.nextReminderAt is not null and s.nextReminderAt <= :now) " +
                     "or (s.escalates = true and s.escalatedAt is null and s.dueAt is not null and s.dueAt <= :now)) " +
-                    "order by s.dueAt, s.id",
+                    "order by case when s.dueAt is null then 1 else 0 end, s.dueAt, s.id",
                 StepRow::class.java,
                 "current" to StepStates.CURRENT,
                 "now" to now,
@@ -358,6 +366,7 @@ internal class JpaApprovalStore(
         r.cancelReason = row.cancelReason
         r.decidedAt = row.decidedAt
         r.version = row.etag
+        r.loadedVersion = row.etag
         r.updatedAt = row.updatedAt
         return r
     }

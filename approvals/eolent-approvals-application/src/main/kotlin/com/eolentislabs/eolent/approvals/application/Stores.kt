@@ -123,8 +123,8 @@ public interface ApprovalStore {
 
     /**
      * The current steps whose reminder is due at [now] (`nextReminderAt`), or whose deadline has passed and that have a
-     * fallback not yet added (`escalates` and no `escalatedAt`), earliest deadline first (then by id), at most [max]. A
-     * step with neither must not be returned: it would take a slot of [max] on every run for nothing.
+     * fallback not yet added (`escalates` and no `escalatedAt`), earliest deadline first, steps with no deadline last (then
+     * by id), at most [max]. A step with neither must not be returned: it would take a slot of [max] on every run for nothing.
      */
     public fun dueSteps(
         now: Instant,

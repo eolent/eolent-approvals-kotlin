@@ -17,9 +17,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer
 import tools.jackson.databind.json.JsonMapper
 import tools.jackson.databind.node.ObjectNode
 import java.io.File
-import java.nio.ByteBuffer
 import java.time.Clock
-import java.util.UUID
 
 /** The application of the data tests: Boot's auto-configuration with Eolent's, the module's tables and store, on one real database. */
 @SpringBootConfiguration(proxyBeanMethods = false)
@@ -80,16 +78,4 @@ object ApprovalsDatabase {
         registry.add("spring.jpa.open-in-view") { "false" }
         registry.add("eolent.data.outbox.dispatch") { "false" }
     }
-
-    /** A UUID as raw JDBC binds it: MySQL keeps UUIDs as binary(16), so the driver needs the bytes. */
-    fun bind(uuid: UUID): Any =
-        if (isMySql) {
-            ByteBuffer
-                .allocate(16)
-                .putLong(uuid.mostSignificantBits)
-                .putLong(uuid.leastSignificantBits)
-                .array()
-        } else {
-            uuid
-        }
 }

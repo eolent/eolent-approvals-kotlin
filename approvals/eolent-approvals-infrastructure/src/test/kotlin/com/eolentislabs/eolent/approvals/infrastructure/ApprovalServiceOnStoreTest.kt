@@ -107,6 +107,7 @@ class ApprovalServiceOnStoreTest
         }
 
         companion object {
+            private const val MANIFEST = "../eolent-approvals-api/src/main/resources/META-INF/eolent/modules/approvals/module.json"
             private const val MESSAGES = "../eolent-approvals-api/src/main/resources/META-INF/eolent/modules/approvals/i18n/en.json"
             private val FLOW =
                 ApprovalFlow(
@@ -221,5 +222,25 @@ class ApprovalServiceOnStoreTest
             val loser = results.single { it.isFailure }.exceptionOrNull()
             assertTrue(loser is ModuleException && loser.type.status == 409, loser.toString())
             asPerson(ann) { assertEquals(1, service.get(view.id, false).decisions.size) }
+        }
+
+        @Test
+        @Trait("requirement", "D5")
+        fun `the shipped manifest declares the refusals 403 and the tests read them 422 until the kernel allows a module 403`() {
+            val shipped =
+                tools.jackson.databind.json.JsonMapper
+                    .builder()
+                    .build()
+                    .readTree(File(MANIFEST).readText())
+            val codes = shipped.get("errors").filter { it.get("status").asInt() == 403 }.map { it.get("code").asString() }
+            assertEquals(listOf("Approvals.Requests.OwnRequest", "Approvals.AgentsCannotDecide"), codes)
+            // When the kernel of eolent-kotlin#253 is the one this builds on, ApprovalsTestApp stops rewriting these and so does this test.
+            assertTrue(
+                ApprovalsTestApp
+                    .approvalsManifest()
+                    .errors
+                    .filter { it.code.startsWith("Approvals.") }
+                    .none { it.status == 403 },
+            )
         }
     }
