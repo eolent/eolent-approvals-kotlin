@@ -465,14 +465,19 @@ public class ApprovalService(
 
     // ----- delegation
 
-    /** Makes a delegation from [delegator] to [delegateId] (PRD L1). Begins its own unit of work. */
+    /**
+     * Makes a delegation from [delegator] to [delegateId] (PRD L1). The caller must be the delegator, or may manage others'
+     * ([mayManageOthers], PRD L3). Begins its own unit of work.
+     */
     public fun delegate(
         delegator: UUID,
         delegateId: UUID,
         from: LocalDate,
         to: LocalDate,
         flowNames: List<String>?,
+        mayManageOthers: Boolean,
     ): ApprovalDelegation {
+        checkMayActFor(delegator, mayManageOthers)
         val problems = Violations()
         if (to.isBefore(from) || to.isAfter(from.plusDays(MAX_DELEGATION_DAYS))) problems.invalid("to")
         if (!flowNames.isNullOrEmpty() && flowNames.any { flows.find(it) == null }) problems.invalid("flows")
@@ -521,8 +526,29 @@ public class ApprovalService(
         }
     }
 
-    /** The delegations of [delegator] (everyone's when null) that have not ended. */
-    public fun delegations(delegator: UUID?): List<ApprovalDelegation> = store.delegations(delegator, today())
+    /**
+     * The delegations of [delegator] (everyone's when null) that have not ended. Another person's, or everyone's, only for a
+     * caller who [mayManageOthers].
+     */
+    public fun delegations(
+        delegator: UUID?,
+        mayManageOthers: Boolean,
+    ): List<ApprovalDelegation> {
+        if (delegator == null) {
+            if (!mayManageOthers) forbidden()
+        } else {
+            checkMayActFor(delegator, mayManageOthers)
+        }
+        return store.delegations(delegator, today())
+    }
+
+    private fun checkMayActFor(
+        person: UUID,
+        mayManageOthers: Boolean,
+    ) {
+        val caller = TenantContext.currentCaller ?: unauthenticated()
+        if (person != caller.id && !mayManageOthers) forbidden()
+    }
 
     /** The registered flows, for the read-only page. */
     public val registeredFlows: Collection<ApprovalFlow> get() = flows.all

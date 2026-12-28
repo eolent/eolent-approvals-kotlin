@@ -402,13 +402,13 @@ class ApprovalServiceTest {
     fun `a delegation needs an active person other than the delegator, in order and for known flows`() {
         val away = manager
         val delegate = h.person()
-        val delegation = h.`as`(away) { h.service.delegate(away, delegate, day, day.plusDays(4), listOf("purchase-request")) }
+        val delegation = h.`as`(away) { h.service.delegate(away, delegate, day, day.plusDays(4), listOf("purchase-request"), false) }
         assertEquals("purchase-request", delegation.flows)
         assertEquals(
             "Approvals.Delegations.Invalid",
             code(
                 assertFailsWith<ModuleException> {
-                    h.`as`(away) { h.service.delegate(away, away, day, day, null) }
+                    h.`as`(away) { h.service.delegate(away, away, day, day, null, false) }
                 },
             ),
         )
@@ -417,13 +417,13 @@ class ApprovalServiceTest {
             "Approvals.Delegations.Invalid",
             code(
                 assertFailsWith<ModuleException> {
-                    h.`as`(away) { h.service.delegate(away, gone, day, day, null) }
+                    h.`as`(away) { h.service.delegate(away, gone, day, day, null, false) }
                 },
             ),
         )
-        assertFailsWith<ValidationException> { h.`as`(away) { h.service.delegate(away, delegate, day, day.minusDays(1), null) } }
-        assertFailsWith<ValidationException> { h.`as`(away) { h.service.delegate(away, delegate, day, day.plusDays(400), null) } }
-        assertFailsWith<ValidationException> { h.`as`(away) { h.service.delegate(away, delegate, day, day, listOf("nope")) } }
+        assertFailsWith<ValidationException> { h.`as`(away) { h.service.delegate(away, delegate, day, day.minusDays(1), null, false) } }
+        assertFailsWith<ValidationException> { h.`as`(away) { h.service.delegate(away, delegate, day, day.plusDays(400), null, false) } }
+        assertFailsWith<ValidationException> { h.`as`(away) { h.service.delegate(away, delegate, day, day, listOf("nope"), false) } }
     }
 
     @Test
@@ -433,7 +433,7 @@ class ApprovalServiceTest {
         val requester = h2.person()
         val away = h2.person("Manager")
         val delegate = h2.person()
-        h2.`as`(away) { h2.service.delegate(away, delegate, day, day.plusDays(4), null) }
+        h2.`as`(away) { h2.service.delegate(away, delegate, day, day.plusDays(4), null, false) }
         val view = h2.submit(requester)
         assertEquals(listOf(view.id), h2.`as`(delegate) { h2.service.inbox() }.map { it.requestId })
         assertEquals(away, h2.`as`(delegate) { h2.service.inbox() }.single().onBehalfOf)
@@ -451,8 +451,8 @@ class ApprovalServiceTest {
         val away = h2.person("Manager")
         val delegate = h2.person()
         val chained = h2.person()
-        h2.`as`(away) { h2.service.delegate(away, delegate, day.plusDays(1), day.plusDays(3), null) }
-        h2.`as`(delegate) { h2.service.delegate(delegate, chained, day, day.plusDays(3), null) }
+        h2.`as`(away) { h2.service.delegate(away, delegate, day.plusDays(1), day.plusDays(3), null, false) }
+        h2.`as`(delegate) { h2.service.delegate(delegate, chained, day, day.plusDays(3), null, false) }
         val view = h2.submit(requester)
         forbidden { h2.decide(delegate, view.id, 0) } // not yet active
         forbidden { h2.decide(chained, view.id, 0) } // chains are not followed
@@ -464,12 +464,12 @@ class ApprovalServiceTest {
     @Trait("requirement", "L3")
     fun `a person removes their own delegation, others' only with the permission`() {
         val delegate = h.person()
-        val delegation = h.`as`(manager) { h.service.delegate(manager, delegate, day, day.plusDays(1), null) }
+        val delegation = h.`as`(manager) { h.service.delegate(manager, delegate, day, day.plusDays(1), null, false) }
         assertFailsWith<com.eolentislabs.eolent.kernel.errors.NotFoundException> {
             h.`as`(ann) { h.service.removeDelegation(delegation.id, false) }
         }
         h.`as`(ann) { h.service.removeDelegation(delegation.id, true) }
-        assertEquals(emptyList(), h.`as`(manager) { h.service.delegations(manager) })
+        assertEquals(emptyList(), h.`as`(manager) { h.service.delegations(manager, false) })
     }
 
     // ----- withdrawing and cancelling
@@ -525,6 +525,25 @@ class ApprovalServiceTest {
         assertFailsWith<ValidationException> { h.`as`(ann) { h.unit.run { outbox -> h.service.cancel(outbox, key, "Bad Code") } } }
         val other = ApprovalSubjectKey("purchasing", "PurchaseRequest", "43")
         assertEquals(ApprovalState.PENDING, h.`as`(ann) { h.service.forSubject(other) }.single().state)
+    }
+
+    @Test
+    @Trait("requirement", "L3")
+    fun `a person delegates only for themselves unless they may manage others`() {
+        val day =
+            h.clock.now
+                .atZone(java.time.ZoneOffset.UTC)
+                .toLocalDate()
+        val boss = h.person("Manager")
+        val delegate = h.person()
+        assertFailsWith<PlatformException> {
+            h.`as`(delegate) { h.service.delegate(boss, delegate, day, day.plusDays(1), null, false) }
+        }
+        assertFailsWith<PlatformException> { h.`as`(delegate) { h.service.delegations(boss, false) } }
+        assertFailsWith<PlatformException> { h.`as`(delegate) { h.service.delegations(null, false) } }
+        assertEquals(0, h.store.state.delegations.size)
+        h.`as`(delegate) { h.service.delegate(boss, delegate, day, day.plusDays(1), null, true) }
+        assertEquals(1, h.`as`(delegate) { h.service.delegations(null, true) }.size)
     }
 
     // ----- the inbox and the lists
