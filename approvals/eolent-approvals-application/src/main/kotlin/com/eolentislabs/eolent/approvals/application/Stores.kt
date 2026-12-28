@@ -121,7 +121,11 @@ public interface ApprovalStore {
 
     public fun findDelegation(id: UUID): ApprovalDelegation?
 
-    /** The current steps whose reminder or escalation is due at [now], oldest first, at most [max]. */
+    /**
+     * The current steps whose reminder is due at [now] (`nextReminderAt`), or whose deadline has passed and that have a
+     * fallback not yet added (`escalates` and no `escalatedAt`), oldest first, at most [max]. A step with neither must not
+     * be returned: it would take a slot of [max] on every run for nothing.
+     */
     public fun dueSteps(
         now: Instant,
         max: Int,

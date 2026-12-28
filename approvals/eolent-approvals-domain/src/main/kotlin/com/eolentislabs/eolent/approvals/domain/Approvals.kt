@@ -129,6 +129,9 @@ public class ApprovalStep(
 
     /** When the fallback was added, or null. */
     public var escalatedAt: Instant? = null
+
+    /** Whether the flow gives this step a fallback, so the job looks at it once its deadline has passed. */
+    public var escalates: Boolean = false
 }
 
 /** A person who may decide a step, resolved when the step became current (PRD S4). */

@@ -171,8 +171,8 @@ public data class ApprovalSubjectKey(
 /**
  * What other modules use of the Approvals module (hub ADR 0009). The writing methods run in the caller's unit of work:
  * the changes, the audit entries, the events and the e-mails are committed (or rolled back) with it, so pass the
- * [Outbox] of that unit of work. Safe to repeat: a withdrawal or cancellation of a request that is already final changes
- * nothing.
+ * [Outbox] of that unit of work. Safe to repeat: withdrawing a request that is already withdrawn, and cancelling a subject with
+ * no pending request, change nothing; withdrawing any other final request is `409 Approvals.Requests.NotPending`.
  */
 public interface Approvals {
     /**
@@ -218,7 +218,10 @@ public data class DecisionContext(
 
 /** An optional check inside the decide transaction (the extension point of `approvals-compliance`). None is registered by default. */
 public fun interface DecisionPolicy {
-    /** Null to allow the decision, or an error code (`Module.Area.Name`) that refuses it with `403`. */
+    /**
+     * Null to allow the decision, or an error code (`Module.Area.Name`) that refuses it. The status is `422` for now: the PRD
+     * says `403`, which the kernel does not allow a module code (see AGENTS.md).
+     */
     public fun check(context: DecisionContext): String?
 }
 

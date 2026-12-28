@@ -183,10 +183,21 @@ public class ApprovalService(
             try {
                 return unit.runSerializable { submit(it, request) }
             } catch (_: UniqueViolationException) {
-                if (attempt >= RACE_ATTEMPTS) refuse(ApprovalErrors.ALREADY_PENDING, STATUS_CONFLICT, mapOf("requestId" to UUID(0, 0)))
+                if (attempt >=
+                    RACE_ATTEMPTS
+                ) {
+                    refuse(ApprovalErrors.ALREADY_PENDING, STATUS_CONFLICT, mapOf("requestId" to winnerOf(request)))
+                }
                 attempt++
             }
         }
+    }
+
+    // The pending request that won a race, found in a fresh unit of work (the lost one was rolled back); null if it is gone.
+    private fun winnerOf(request: SubmitApproval): UUID? {
+        val s = request.subject
+        val marker = ApprovalRequest.markerFor(request.flow, s.module, s.entityType, s.entityId)
+        return unit.run { store.findPending(marker)?.id }
     }
 
     // ----- deciding
@@ -296,8 +307,9 @@ public class ApprovalService(
             )
             notifier.send(MailKind.REJECTED, request, step.name, current, 0, listOf(request.requestedBy), comment, null)
         } else {
-            (actingFor ?: own)!!.approved = true
-            store.save((actingFor ?: own)!!)
+            val deciding = (actingFor ?: own)!!
+            deciding.approved = true
+            store.save(deciding)
             if (StepRules.isApproved(snapshot.steps[current].rule, stepAssignments)) {
                 step.state = StepStates.APPROVED
                 val next = steps.indexOfFirst { it.index > current && it.state == StepStates.WAITING }
@@ -666,6 +678,7 @@ public class ApprovalService(
         val zone = Deadlines.zone(settings.string(ApprovalsSettings.TIME_ZONE, SettingContext(TenantContext.requireTenantId())))
         step.state = StepStates.CURRENT
         step.startedAt = now
+        step.escalates = definition.hasEscalation
         step.dueAt = Deadlines.dueAt(now, definition.deadlineWorkingDays, definition.calendar, zone, workingDays)
         val before = definition.remindBeforeSeconds
         val due = step.dueAt
@@ -735,12 +748,10 @@ public class ApprovalService(
     private fun eventSubject(r: ApprovalRequest) =
         ApprovalEventSubject(r.subjectModule, r.subjectEntityType, r.subjectEntityId, r.title, r.link)
 
-    private fun zoneToday(): LocalDate {
+    private fun today(): LocalDate {
         val zone = Deadlines.zone(settings.string(ApprovalsSettings.TIME_ZONE, SettingContext(TenantContext.requireTenantId())))
         return LocalDate.now(clock.withZone(zone))
     }
-
-    private fun today(): LocalDate = zoneToday()
 
     private fun delegatorsOf(
         person: UUID,

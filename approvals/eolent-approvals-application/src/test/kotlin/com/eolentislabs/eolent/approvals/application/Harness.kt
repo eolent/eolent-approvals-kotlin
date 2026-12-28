@@ -263,7 +263,7 @@ internal class MemoryApprovalStore : ApprovalStore {
             .filter { it.state == StepStates.CURRENT }
             .filter {
                 (it.nextReminderAt != null && it.nextReminderAt!! <= now) ||
-                    (it.escalatedAt == null && it.dueAt != null && it.dueAt!! <= now)
+                    (it.escalates && it.escalatedAt == null && it.dueAt != null && it.dueAt!! <= now)
             }.take(max)
             .map { it.copy() }
 }
@@ -300,6 +300,7 @@ private fun ApprovalStep.copy(): ApprovalStep {
     c.nextReminderAt = nextReminderAt
     c.remindersSent = remindersSent
     c.escalatedAt = escalatedAt
+    c.escalates = escalates
     return c
 }
 

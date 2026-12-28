@@ -260,6 +260,34 @@ class JobAndMailTest {
     }
 
     @Test
+    @Trait("requirement", "W4")
+    fun `an overdue step with no escalation and no reminder is not handed to the job again and again`() {
+        val plain =
+            Harness(
+                listOf(
+                    com.eolentislabs.eolent.approvals.contracts.ApprovalFlow(
+                        "plain",
+                        1,
+                        listOf(
+                            com.eolentislabs.eolent.approvals.contracts.ApprovalStepDefinition(
+                                "manager",
+                                com.eolentislabs.eolent.approvals.contracts.StepApprovers
+                                    .ofRoles("Manager"),
+                                deadlineWorkingDays = 1,
+                            ),
+                        ),
+                    ),
+                ),
+            )
+        val requester = plain.person()
+        val boss = plain.person("Manager")
+        plain.submit(requester, "plain")
+        plain.clock.now = Instant.parse("2026-12-30T00:00:00Z")
+        assertEquals(emptyList(), plain.store.dueSteps(plain.clock.now, 10))
+        assertEquals(0, plain.`as`(boss) { plain.service.runDue() })
+    }
+
+    @Test
     @Trait("requirement", "W5")
     fun `a request that is withdrawn, rejected or approved sends no further reminders`() {
         val id = atFinance()
