@@ -222,16 +222,15 @@ internal class MemoryApprovalStore : ApprovalStore {
         today: LocalDate,
     ): List<InboxEntry> {
         val delegators = activeDelegationsTo(principal, today)
-        return state.requests.values.filter { it.state == RequestStates.PENDING }.flatMap { request ->
+        return state.requests.values.filter { it.state == RequestStates.PENDING }.sortedBy { it.createdAt }.flatMap { request ->
             val current = request.currentStep ?: return@flatMap emptyList()
             val step = state.steps.first { it.requestId == request.id && it.index == current }
             val waiting = state.assignments.filter { it.requestId == request.id && it.stepIndex == current && !it.approved }
-            val direct = waiting.filter { it.principalId == principal }.map { InboxEntry(request.copy(), step.copy(), null) }
-            val delegated =
-                waiting
-                    .filter { a -> delegators.any { it.delegatorId == a.principalId && it.covers(today, request.flow) } }
-                    .map { InboxEntry(request.copy(), step.copy(), it.principalId) }
-            direct + delegated
+            if (waiting.any { it.principalId == principal }) return@flatMap listOf(InboxEntry(request.copy(), step.copy(), null))
+            waiting
+                .firstOrNull { a -> delegators.any { it.delegatorId == a.principalId && it.covers(today, request.flow) } }
+                ?.let { listOf(InboxEntry(request.copy(), step.copy(), it.principalId)) }
+                .orEmpty()
         }
     }
 
@@ -264,7 +263,8 @@ internal class MemoryApprovalStore : ApprovalStore {
             .filter {
                 (it.nextReminderAt != null && it.nextReminderAt!! <= now) ||
                     (it.escalates && it.escalatedAt == null && it.dueAt != null && it.dueAt!! <= now)
-            }.take(max)
+            }.sortedWith(compareBy({ it.dueAt }, { it.id.toString() }))
+            .take(max)
             .map { it.copy() }
 }
 
