@@ -11,7 +11,7 @@ The module is the Kotlin implementation of a specification that lives in the hub
 | 3 | **The data contract on PostgreSQL and on MySQL** | What the ERD says the database enforces | the infrastructure tests, both databases in CI |
 | 4 | **Layer rules** | The domain and contracts import no framework; the application layer imports no Spring, JPA, JDBC or web type | `ArchitectureTest` |
 
-The checks arrive with what they check: the manifest, the golden copies, the languages and the registry are in from the start; the pull request that brings the use cases adds check 2 (the CI job `requirements have tests`), and so on.
+The checks arrive with what they check: the manifest, the golden copies, the languages and the registry are in from the start; the pull request that brings the use cases adds check 2 (the CI job `requirements have tests`, without `--fail-on-missing` until the API, data and webhook requirements have their tests) and `ArchitectureTest`, and so on.
 
 ## Validation
 

@@ -72,6 +72,27 @@ jobs:
           diff <(jq -S 'del(.version)' "$copies/module.json") <(jq -S 'del(.version)' "$ours/module.json") > /dev/null || { echo "::error file=$ours/module.json::differs from the .NET manifest beyond its version"; status=1; }
           exit $status
 
+  # Every requirement id of the PRD is tagged on a test (@Trait("requirement", "<id>")). Not yet --fail-on-missing: the API,
+  # data and webhook requirements (F2, N4, A2, X1, X3, K2 to K4) get their tests with the layers that can prove them; the
+  # pull request that tests the last one adds the flag.
+  requirements:
+    name: requirements have tests
+    runs-on: ubuntu-latest
+    env:
+      HUB_REF: e35c444b34f8aa947a309094362dda243072ccc7
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: eolent/eolent
+          ref: ${{ env.HUB_REF }}
+          path: hub
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Approvals (every requirement id of the PRD that has a test is found)
+        run: node hub/scripts/requirements-check.mjs hub/docs/prd/approvals.md approvals --module approvals
+
   # The languages: every language file of the repository has the keys, named arguments and plural forms of English (plan: LANGUAGES-PLAN.md in eolent/strategy, step L2).
   # The check is the hub's scripts/check-cultures.mjs at a pinned commit, so a change of the check is a deliberate update of HUB_REF. --expected lists the languages this repository has finished;
   # a language that is not listed is not an error and is counted as missing. Widen the list in the pull request that adds a language.
