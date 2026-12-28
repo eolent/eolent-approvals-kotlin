@@ -19,6 +19,13 @@ approvals/eolent-approvals-domain, -contracts, -application, -infrastructure, -a
 
 Layer rules (checked by `ArchitectureTest`): the domain and the contracts import no framework; the application layer imports no Spring, JPA, JDBC or web type (Jackson trees are allowed there on purpose: the kernel's audit change sets are computed from them); the infrastructure layer does not use the api layer; projects depend only inwards.
 
+## The code so far
+
+- `-domain`: the rows as plain classes (`ApprovalRequest`, `ApprovalStep`, `ApprovalAssignment`, `ApprovalDecision`, `ApprovalDelegation`) and `StepRules`, the rules of a step with no database (PRD D3, W3).
+- `-contracts`: what another module uses: `Approvals` (submit, withdraw, cancel and read, which take the caller's `Outbox`, so they run in the caller's unit of work), flows and steps as data classes (`ApprovalFlow`, `ApprovalStepDefinition`, `StepApprovers`), `DecisionPolicy`, the event names and their data.
+- `-application`: `ApprovalService` (every use case), `FlowRegistry` (checks the flows at start-up, snapshots them as JSON), `Deadlines`, `ApprovalNotifier` and `ApproverResolver`, and the `ApprovalStore` port the infrastructure layer implements. The tests run the use cases over an in-memory store (`Harness`) that returns copies, rolls back a failed unit of work and checks the request's version like the real one must.
+- A step's refusals that the PRD gives as `403` (own request, agent, policy) are answered `422` for now: the kernel allows a module code only with 400, 409 or 422 (hub `spec/error-format.md` section 2). That is a difference from eolent-dotnet to settle in the hub before the API layer.
+
 ## Versions
 
 - One version for every artifact (`version` in `gradle.properties`), and the `version` of the module manifest equals it (`checkManifestVersions`).
