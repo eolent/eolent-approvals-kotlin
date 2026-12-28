@@ -91,7 +91,7 @@ jobs:
         with:
           node-version: 22
       - name: Approvals (every requirement id of the PRD that has a test is found)
-        run: node hub/scripts/requirements-check.mjs hub/docs/prd/approvals.md approvals --module approvals
+        run: node hub/scripts/requirements-check.mjs hub/docs/prd/approvals.md approvals --module approvals --fail-on-missing
 
   # The languages: every language file of the repository has the keys, named arguments and plural forms of English (plan: LANGUAGES-PLAN.md in eolent/strategy, step L2).
   # The check is the hub's scripts/check-cultures.mjs at a pinned commit, so a change of the check is a deliberate update of HUB_REF. --expected lists the languages this repository has finished;

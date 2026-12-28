@@ -39,17 +39,11 @@ open class ApprovalsTestApp {
     companion object {
         private const val MANIFEST = "../eolent-approvals-api/src/main/resources/META-INF/eolent/modules/approvals/module.json"
 
-        /**
-         * The module's manifest as these tests read it: the modules it depends on are not hosted here, and the three codes that
-         * the PRD gives as 403 are 422 until a kernel that allows a module 403 is released.
-         */
+        /** The module's manifest as these tests read it: the modules it depends on are not hosted here. */
         fun approvalsManifest() =
             JsonMapper.builder().build().let { mapper ->
                 val tree = mapper.readTree(File(MANIFEST).readText()) as ObjectNode
                 tree.remove("dependencies")
-                tree.get("errors").forEach { error ->
-                    if (error.get("status").asInt() == 403) (error as ObjectNode).put("status", 422)
-                }
                 ManifestReader.read(mapper.writeValueAsString(tree), "approvals")
             }
     }

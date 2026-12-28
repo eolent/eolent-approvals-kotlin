@@ -456,12 +456,6 @@ internal class Harness(
             // The identity, settings and jobs modules are not part of these unit tests.
             val tree = mapper.readTree(it) as ObjectNode
             tree.remove("dependencies")
-            // The kernel's manifest check allows a module code only with 400, 409 or 422 (hub spec/error-format.md section 2),
-            // while the PRD (D5, D6) and the .NET manifest declare these two with 403. The service answers 422 until the hub
-            // settles it, and this test copy declares them so that the manifest loads.
-            tree.get("errors").forEach { error ->
-                if (error.get("status").asInt() == 403) (error as ObjectNode).put("status", 422)
-            }
             ManifestReader.read(mapper.writeValueAsString(tree), "approvals")
         }
 

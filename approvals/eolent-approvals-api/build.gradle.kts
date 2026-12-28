@@ -5,6 +5,10 @@ description = "Eolent Approvals module, HTTP API: the operations, the module's m
 dependencies {
     api(project(":approvals:eolent-approvals-infrastructure"))
     api(libs.eolent.kernel.web)
+    // The names of the enum values in the JSON the API speaks.
+    api("com.fasterxml.jackson.core:jackson-annotations")
+    // The working-day calendars the deadlines count in (the jobs module provides the bean).
+    implementation(libs.eolent.kernel.jobs)
     compileOnly("jakarta.servlet:jakarta.servlet-api")
 }
 

@@ -210,12 +210,12 @@
     },
     {
       "code": "Approvals.Requests.OwnRequest",
-      "status": 403,
+      "status": 422,
       "description": "Four-eyes: the requester may not decide their own request."
     },
     {
       "code": "Approvals.AgentsCannotDecide",
-      "status": 403,
+      "status": 422,
       "description": "Only a person decides; an agent never does."
     },
     {
