@@ -67,14 +67,13 @@ jobs:
           copies=approvals/eolent-approvals-api/src/test/resources/dotnet
           cmp -s dotnet/openapi/approvals.v1.json "$copies/approvals.v1.json" || { echo "::error file=$copies/approvals.v1.json::differs from openapi/approvals.v1.json at $ref"; status=1; }
           cmp -s dotnet/src/Eolent.Approvals/Eolent.Approvals.Api/module.json "$copies/module.json" || { echo "::error file=$copies/module.json::differs from module.json at $ref"; status=1; }
-          # This repository's manifest is the .NET one but for its version.
+          # This repository's manifest is the .NET one but for its version and the two refusals the PRD gives as 403, which are
+          # 422 here until a kernel release allows a module 403 (eolent-kotlin#253; AGENTS.md says what to move back then).
           ours=approvals/eolent-approvals-api/src/main/resources/META-INF/eolent/modules/approvals
-          diff <(jq -S 'del(.version)' "$copies/module.json") <(jq -S 'del(.version)' "$ours/module.json") > /dev/null || { echo "::error file=$ours/module.json::differs from the .NET manifest beyond its version"; status=1; }
+          diff <(jq -S 'del(.version) | .errors |= map(if .status == 403 then .status = 422 else . end)' "$copies/module.json") <(jq -S 'del(.version)' "$ours/module.json") > /dev/null || { echo "::error file=$ours/module.json::differs from the .NET manifest beyond its version"; status=1; }
           exit $status
 
-  # Every requirement id of the PRD is tagged on a test (@Trait("requirement", "<id>")). Not yet --fail-on-missing: the API,
-  # data and webhook requirements (F2, N4, A2, X1, X3, K2 to K4) get their tests with the layers that can prove them; the
-  # pull request that tests the last one adds the flag.
+  # Every requirement id of the PRD is tagged on a test (@Trait("requirement", "<id>")); one without a test fails the job.
   requirements:
     name: requirements have tests
     runs-on: ubuntu-latest
