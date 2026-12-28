@@ -92,6 +92,9 @@ public class ApprovalRequest(
 
     /** The concurrency token and the version the API shows. */
     public var version: String = ""
+
+    /** The version this record had when the store read it (or wrote it): `save` fails when the stored one is another. */
+    public var loadedVersion: String = ""
     public var updatedAt: Instant = createdAt
 
     public companion object {

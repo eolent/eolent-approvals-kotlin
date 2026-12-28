@@ -100,7 +100,7 @@ public interface ApprovalStore {
 
     /**
      * The requests whose current step waits for [principal] (an assignee who has not decided) or for a delegator whose
-     * delegation covers [today] and the flow.
+     * delegation covers [today] and the flow: one entry per request, the person's own assignment first, oldest request first.
      */
     public fun inbox(
         principal: UUID,
@@ -123,8 +123,8 @@ public interface ApprovalStore {
 
     /**
      * The current steps whose reminder is due at [now] (`nextReminderAt`), or whose deadline has passed and that have a
-     * fallback not yet added (`escalates` and no `escalatedAt`), oldest first, at most [max]. A step with neither must not
-     * be returned: it would take a slot of [max] on every run for nothing.
+     * fallback not yet added (`escalates` and no `escalatedAt`), earliest deadline first, steps with no deadline last (then
+     * by id), at most [max]. A step with neither must not be returned: it would take a slot of [max] on every run for nothing.
      */
     public fun dueSteps(
         now: Instant,
