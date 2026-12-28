@@ -2,6 +2,7 @@ package com.eolentislabs.eolent.approvals.api
 
 import com.eolentislabs.eolent.approvals.application.ApprovalService
 import com.eolentislabs.eolent.kernel.tenancy.TenantContext
+import com.eolentislabs.eolent.kernel.tenancy.TenantRequiredException
 import com.eolentislabs.eolent.web.platform.OwnTokenIssuer
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient
@@ -273,14 +274,8 @@ class ApprovalsApiTest
             val made = agent.post("/api/v1/approvals/delegations", body(Principals.APPROVER_TWO))
             assertEquals(201, made.status, "${made.body}")
             assertTrue(made.id() in agent.get("/api/v1/approvals/delegations").items.map { it["id"] })
-            assertTrue(
-                made.id() !in
-                    approver1
-                        .get("/api/v1/approvals/delegations")
-                        .items
-                        .map { it["id"] }
-                        .filter { false },
-            )
+            // Someone without the manage permission lists their own delegations only.
+            assertTrue(made.id() !in requester.get("/api/v1/approvals/delegations").items.map { it["id"] })
             assertEquals(404, requester.call("DELETE", "/api/v1/approvals/delegations/${made.id()}").status)
             assertEquals(204, agent.call("DELETE", "/api/v1/approvals/delegations/${made.id()}").status)
         }
@@ -335,7 +330,7 @@ class ApprovalsApiTest
         @Trait("requirement", "W4")
         fun `the reminder job runs for the tenant it is given and fails outside any tenant`() {
             TenantContext.run(UUID.fromString(Principals.TENANT), null) { service.runDue() }
-            assertFailsWith<RuntimeException> { service.runDue() }
+            assertFailsWith<TenantRequiredException> { service.runDue() }
         }
     }
 
