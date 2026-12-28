@@ -539,11 +539,16 @@ public class ApprovalService(
         var handled = 0
         for (due in store.dueSteps(now, options.maxStepsPerRun)) {
             val changed =
-                try {
-                    unit.runSerializable { outbox -> handleDue(outbox, due.requestId, due.index, now) }
-                } catch (_: ConcurrencyConflictException) {
-                    false // Another instance of the job got there first.
-                }
+                runCatching { unit.runSerializable { outbox -> handleDue(outbox, due.requestId, due.index, now) } }
+                    .getOrElse { failure ->
+                        if (failure !is Exception) throw failure
+                        // A conflict means another instance of the job got there first. Any other failure is this step's
+                        // alone (its unit of work was rolled back): the others are still handled and it is tried again.
+                        if (failure !is ConcurrencyConflictException) {
+                            LOG.log(System.Logger.Level.WARNING, "Approvals job: step ${due.index} of ${due.requestId} failed", failure)
+                        }
+                        false
+                    }
             if (changed) handled++
         }
         return handled
@@ -834,6 +839,7 @@ public class ApprovalService(
     }
 
     private companion object {
+        val LOG: System.Logger = System.getLogger(ApprovalService::class.java.name)
         const val REQUEST_ENTITY = "ApprovalRequest"
         const val DELEGATION_ENTITY = "ApprovalDelegation"
         const val STATUS_CONFLICT = 409

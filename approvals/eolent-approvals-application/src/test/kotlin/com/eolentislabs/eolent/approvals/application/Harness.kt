@@ -336,7 +336,11 @@ internal class FakeDirectory : PrincipalDirectory {
 internal class RecordingMail : MailSender {
     val queued = mutableListOf<MailMessage>()
 
+    /** Makes the queueing of a message fail, to see that one step failing does not hold back the others. */
+    var failWhen: (MailMessage) -> Boolean = { false }
+
     override fun queue(message: MailMessage): MailQueueResult {
+        check(!failWhen(message)) { "the mail queue refused the message" }
         message.validate()
         if (queued.any { it.key == message.key }) return MailQueueResult.ALREADY_QUEUED
         queued += message

@@ -10,7 +10,14 @@ public data class ApprovalsOptions(
     val maxStepsPerRun: Int = 200,
     /** The longest `data` of a submit, in bytes (PRD S1). */
     val maxDataBytes: Int = DEFAULT_MAX_DATA_BYTES,
-)
+) {
+    init {
+        // With 0 a step's reminder time would never be cleared and the job would take it up on every run.
+        require(maxRemindersPerStep >= 1) { "maxRemindersPerStep is at least 1" }
+        require(maxStepsPerRun >= 1) { "maxStepsPerRun is at least 1" }
+        require(maxDataBytes >= 1) { "maxDataBytes is at least 1" }
+    }
+}
 
 /** The names of the module's settings (all of scope tenant). */
 public object ApprovalsSettings {

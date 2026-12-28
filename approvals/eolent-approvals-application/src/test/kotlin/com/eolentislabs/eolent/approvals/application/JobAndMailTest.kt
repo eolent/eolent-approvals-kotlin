@@ -7,6 +7,7 @@ import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -257,6 +258,29 @@ class JobAndMailTest {
         assertTrue(sent > 0)
         assertEquals(0, runJob())
         assertEquals(sent, h.mail.queued.size)
+    }
+
+    @Test
+    @Trait("requirement", "W4")
+    fun `a step that fails in the job does not hold back the others, and is tried again on the next run`() {
+        val first = atFinance()
+        val second = h.decide(manager, h.submit(ann, entityId = "43").id, 0).id
+        at("2026-12-17T00:00:00Z")
+        h.mail.queued.clear()
+        h.mail.failWhen = { first.toString().replace("-", "") in it.key }
+        assertEquals(1, runJob())
+        assertEquals(1, h.store.steps(second)[1].remindersSent)
+        assertEquals(0, h.store.steps(first)[1].remindersSent)
+        h.mail.failWhen = { false }
+        assertEquals(1, runJob())
+        assertEquals(1, h.store.steps(first)[1].remindersSent)
+    }
+
+    @Test
+    @Trait("requirement", "W4")
+    fun `the limits of the module must be at least one`() {
+        assertFailsWith<IllegalArgumentException> { ApprovalsOptions(maxRemindersPerStep = 0) }
+        assertFailsWith<IllegalArgumentException> { ApprovalsOptions(maxStepsPerRun = 0) }
     }
 
     @Test
