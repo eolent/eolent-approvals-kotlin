@@ -380,6 +380,7 @@ class ApprovalServiceTest {
 
     @Test
     @Trait("requirement", "D8")
+    @Trait("requirement", "K4")
     fun `a decision policy may refuse a decision with its own code`() {
         val h2 = Harness(listOf(Harness.single()))
         h2.service = h2.build(listOf(DecisionPolicy { if (it.outcome == "approve") "Compliance.Decisions.NotAllowed" else null }))
@@ -566,5 +567,21 @@ class ApprovalServiceTest {
         assertEquals(1, h.`as`(ann) { h.service.list(RequestFilter(), false, 10, null) }.items.size)
         assertEquals(2, h.`as`(ann) { h.service.list(RequestFilter(), true, 10, null) }.items.size)
         assertEquals(1, h.`as`(ann) { h.service.count(RequestFilter(), false) })
+    }
+
+    @Test
+    @Trait("requirement", "K2")
+    fun `the events name the subject's module, type and id so that the owner reacts without polling`() {
+        val one = Harness(listOf(Harness.single()))
+        val requester = one.person()
+        val approver = one.person("Manager")
+        val view = one.submit(requester, entityId = "po-7")
+        one.decide(approver, view.id, 0)
+        for (type in listOf("approvals.request.submitted", "approvals.request.approved")) {
+            val data = one.eventsOf(type).single().data
+            assertEquals("purchasing", data.get("subject").get("module").asString(), type)
+            assertEquals("PurchaseRequest", data.get("subject").get("entityType").asString(), type)
+            assertEquals("po-7", data.get("subject").get("entityId").asString(), type)
+        }
     }
 }

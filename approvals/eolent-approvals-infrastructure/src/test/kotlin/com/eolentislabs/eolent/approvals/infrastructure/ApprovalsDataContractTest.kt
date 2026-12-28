@@ -403,6 +403,7 @@ class ApprovalsDataContractTest
         }
 
         @Test
+        @Trait("requirement", "A2")
         @Trait("requirement", "X2")
         fun `another tenant sees none of it`() {
             val (r, _) = pending("1", UUID.randomUUID())

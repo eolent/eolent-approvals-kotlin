@@ -14,6 +14,7 @@ json-schema-validator = "3.0.9"
 [libraries]
 eolent-kernel = { module = "com.eolentislabs.eolent:eolent-kernel", version.ref = "eolent-kernel" }
 eolent-kernel-web = { module = "com.eolentislabs.eolent:eolent-kernel-web", version.ref = "eolent-kernel" }
+eolent-kernel-jobs = { module = "com.eolentislabs.eolent:eolent-kernel-jobs", version.ref = "eolent-kernel" }
 eolent-kernel-data = { module = "com.eolentislabs.eolent:eolent-kernel-data", version.ref = "eolent-kernel" }
 eolent-kernel-data-postgresql = { module = "com.eolentislabs.eolent:eolent-kernel-data-postgresql", version.ref = "eolent-kernel" }
 eolent-kernel-data-mysql = { module = "com.eolentislabs.eolent:eolent-kernel-data-mysql", version.ref = "eolent-kernel" }

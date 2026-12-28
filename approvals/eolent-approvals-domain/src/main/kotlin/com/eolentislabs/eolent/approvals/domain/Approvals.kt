@@ -177,7 +177,8 @@ public class ApprovalDelegation(
         flow: String,
     ): Boolean = !day.isBefore(fromDate) && !day.isAfter(toDate) && (flows == null || flowNames().contains(flow))
 
-    private fun flowNames(): List<String> =
+    /** The flows it is limited to (empty: every flow). */
+    public fun flowNames(): List<String> =
         flows
             .orEmpty()
             .split(',')
