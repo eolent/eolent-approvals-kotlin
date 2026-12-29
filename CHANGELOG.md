@@ -4,6 +4,7 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+- **Changed (breaking):** the HTTP status of three refusals goes from `422` to `403`: `Approvals.Requests.OwnRequest`, `Approvals.AgentsCannotDecide` and any refusal of a `DecisionPolicy` (the extension point of approvals-compliance). A client or policy that matches on 422 for them must match on 403.
 - Version `0.2.0-alpha.19` on the shared line, on kernel `0.2.0-alpha.19`. The two refusals the PRD gives as 403 (`Approvals.Requests.OwnRequest`, `Approvals.AgentsCannotDecide`) and a decision policy's refusal answer `403` again, as in eolent-dotnet; the manifest is the .NET one but for its version.
 
 - The repository: Gradle build, the five layer projects and the artifact `eolent-approvals`, CI (build, tests on PostgreSQL 18 and MySQL 9.7, licences), DCO, nightly and release workflows, as in the other Kotlin add-ons. No module code yet.

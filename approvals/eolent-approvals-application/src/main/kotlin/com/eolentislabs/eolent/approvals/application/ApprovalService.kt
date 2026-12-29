@@ -220,7 +220,7 @@ public class ApprovalService(
     ): ApprovalRequestView {
         val caller = TenantContext.currentCaller ?: unauthenticated()
         // Only a person decides (hub ADR 0008, PRD D6), whatever the agent is granted.
-        if (caller.kind == PrincipalKind.AGENT) refuse(ApprovalErrors.AGENTS_CANNOT_DECIDE, STATUS_FORBIDDEN)
+        if (caller.kind == PrincipalKind.AGENT) refuse(ApprovalErrors.AGENTS_CANNOT_DECIDE, STATUS_MODULE_FORBIDDEN)
         if (caller.kind != PrincipalKind.USER) forbidden()
         val request = store.findRequest(requestId) ?: forbidden()
         val steps = store.steps(request.id)
@@ -244,7 +244,11 @@ public class ApprovalService(
                 val forDelegators = stepAssignments.filter { it.principalId in delegators }
                 forDelegators.firstOrNull { !it.approved } ?: forDelegators.firstOrNull() ?: forbidden()
             }
-        if (request.requestedBy == caller.id && !selfApprovalAllowed(request.flow)) refuse(ApprovalErrors.OWN_REQUEST, STATUS_FORBIDDEN)
+        if (request.requestedBy == caller.id &&
+            !selfApprovalAllowed(request.flow)
+        ) {
+            refuse(ApprovalErrors.OWN_REQUEST, STATUS_MODULE_FORBIDDEN)
+        }
         val decisions = store.decisions(request.id)
         if (decisions.any { it.stepIndex == current && it.decidedBy == caller.id } || actingFor?.approved == true ||
             own?.approved == true
@@ -258,7 +262,7 @@ public class ApprovalService(
             policy
                 .check(
                     DecisionContext(before, current, caller.id, onBehalfOf, outcome, comment),
-                )?.let { refuse(it, STATUS_FORBIDDEN) }
+                )?.let { refuse(it, STATUS_MODULE_FORBIDDEN) }
         }
         val now = clock.instant()
         val record = ApprovalDecision(ids.next(), request.id, current, caller.id, onBehalfOf, outcome, comment, now)
@@ -864,7 +868,7 @@ public class ApprovalService(
         val LOG: System.Logger = System.getLogger(ApprovalService::class.java.name)
         const val REQUEST_ENTITY = "ApprovalRequest"
         const val DELEGATION_ENTITY = "ApprovalDelegation"
-        const val STATUS_FORBIDDEN = 403
+        const val STATUS_MODULE_FORBIDDEN = 403
         const val STATUS_CONFLICT = 409
         const val STATUS_UNPROCESSABLE = 422
         const val RACE_ATTEMPTS = 2
