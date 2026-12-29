@@ -219,8 +219,8 @@ public data class DecisionContext(
 /** An optional check inside the decide transaction (the extension point of `approvals-compliance`). None is registered by default. */
 public fun interface DecisionPolicy {
     /**
-     * Null to allow the decision, or an error code (`Module.Area.Name`) that refuses it. The status is `422` for now: the PRD
-     * says `403`, which the kernel does not allow a module code (see AGENTS.md).
+     * Null to allow the decision, or an error code (`Module.Area.Name`) that refuses it. The status is `403` (a refusal of a
+     * rule of the module, as the PRD says).
      */
     public fun check(context: DecisionContext): String?
 }

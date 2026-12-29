@@ -226,15 +226,14 @@ class ApprovalServiceOnStoreTest
 
         @Test
         @Trait("requirement", "D5")
-        fun `the refusals the PRD gives as 403 are declared 422 until a kernel that allows a module 403 is released`() {
+        fun `the refusals the PRD gives as 403 are declared 403`() {
             val shipped =
                 tools.jackson.databind.json.JsonMapper
                     .builder()
                     .build()
                     .readTree(File(MANIFEST).readText())
             val statuses = shipped.get("errors").associate { it.get("code").asString() to it.get("status").asInt() }
-            // When the kernel of this build allows 403 for a module (eolent-kotlin#253), move these two and the service to 403.
-            assertEquals(422, statuses["Approvals.Requests.OwnRequest"])
-            assertEquals(422, statuses["Approvals.AgentsCannotDecide"])
+            assertEquals(403, statuses["Approvals.Requests.OwnRequest"])
+            assertEquals(403, statuses["Approvals.AgentsCannotDecide"])
         }
     }
