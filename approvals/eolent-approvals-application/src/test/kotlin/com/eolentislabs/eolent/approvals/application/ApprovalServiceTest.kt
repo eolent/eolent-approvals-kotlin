@@ -342,7 +342,7 @@ class ApprovalServiceTest {
         val view = h.submit(boss)
         val failure = assertFailsWith<ModuleException> { h.decide(boss, view.id, 0) }
         assertEquals("Approvals.Requests.OwnRequest", code(failure))
-        assertEquals(422, failure.type.status)
+        assertEquals(403, failure.type.status)
         assertEquals(0, h.store.state.decisions.size)
         h.set("Approvals.AllowSelfApproval", "leave-request, purchase-request")
         finance(h.person())
@@ -360,7 +360,7 @@ class ApprovalServiceTest {
                 ) { h.service.decide(view.id, DecideRequest(0, "approve", null)) }
             }
         assertEquals("Approvals.AgentsCannotDecide", code(failure))
-        assertEquals(422, failure.type.status)
+        assertEquals(403, failure.type.status)
         assertEquals(0, h.store.state.decisions.size)
     }
 
@@ -389,7 +389,7 @@ class ApprovalServiceTest {
         val view = h2.submit(requester)
         val failure = assertFailsWith<ModuleException> { h2.decide(m, view.id, 0) }
         assertEquals("Compliance.Decisions.NotAllowed", code(failure))
-        assertEquals(422, failure.type.status)
+        assertEquals(403, failure.type.status)
         assertEquals(0, h2.store.state.decisions.size)
         assertEquals(ApprovalState.REJECTED, h2.decide(m, view.id, 0, "reject", "no").state)
     }

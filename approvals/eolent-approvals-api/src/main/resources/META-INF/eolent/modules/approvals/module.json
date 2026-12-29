@@ -1,7 +1,7 @@
 {
   "manifestVersion": "0.2",
   "name": "approvals",
-  "version": "0.2.0-alpha.17",
+  "version": "0.2.0-alpha.19",
   "displayName": "Approvals",
   "description": "Approval flows of one or more steps for records of other modules: approvers by role or named user, deadlines in working days, reminders and escalation by e-mail, delegation and basic four-eyes.",
   "dependencies": [
@@ -210,12 +210,12 @@
     },
     {
       "code": "Approvals.Requests.OwnRequest",
-      "status": 422,
+      "status": 403,
       "description": "Four-eyes: the requester may not decide their own request."
     },
     {
       "code": "Approvals.AgentsCannotDecide",
-      "status": 422,
+      "status": 403,
       "description": "Only a person decides; an agent never does."
     },
     {

@@ -98,10 +98,6 @@ public class ApprovalService(
     private val policies: List<DecisionPolicy> = emptyList(),
     private val audit: AuditTrail? = null,
 ) : Approvals {
-    // The three refusals that the PRD gives as `403` (D5 own request, D6 agents, D8 a policy) are answered `422` here: the
-    // kernel allows a module code only with 400, 409 or 422 (hub spec/error-format.md section 2). Until the hub settles
-    // the difference with the PRD and eolent-dotnet, which answer 403, this is the one place that says so.
-
     // ----- submitting
 
     override fun submit(
@@ -224,7 +220,7 @@ public class ApprovalService(
     ): ApprovalRequestView {
         val caller = TenantContext.currentCaller ?: unauthenticated()
         // Only a person decides (hub ADR 0008, PRD D6), whatever the agent is granted.
-        if (caller.kind == PrincipalKind.AGENT) refuse(ApprovalErrors.AGENTS_CANNOT_DECIDE, STATUS_UNPROCESSABLE)
+        if (caller.kind == PrincipalKind.AGENT) refuse(ApprovalErrors.AGENTS_CANNOT_DECIDE, STATUS_FORBIDDEN)
         if (caller.kind != PrincipalKind.USER) forbidden()
         val request = store.findRequest(requestId) ?: forbidden()
         val steps = store.steps(request.id)
@@ -248,7 +244,7 @@ public class ApprovalService(
                 val forDelegators = stepAssignments.filter { it.principalId in delegators }
                 forDelegators.firstOrNull { !it.approved } ?: forDelegators.firstOrNull() ?: forbidden()
             }
-        if (request.requestedBy == caller.id && !selfApprovalAllowed(request.flow)) refuse(ApprovalErrors.OWN_REQUEST, STATUS_UNPROCESSABLE)
+        if (request.requestedBy == caller.id && !selfApprovalAllowed(request.flow)) refuse(ApprovalErrors.OWN_REQUEST, STATUS_FORBIDDEN)
         val decisions = store.decisions(request.id)
         if (decisions.any { it.stepIndex == current && it.decidedBy == caller.id } || actingFor?.approved == true ||
             own?.approved == true
@@ -262,7 +258,7 @@ public class ApprovalService(
             policy
                 .check(
                     DecisionContext(before, current, caller.id, onBehalfOf, outcome, comment),
-                )?.let { refuse(it, STATUS_UNPROCESSABLE) }
+                )?.let { refuse(it, STATUS_FORBIDDEN) }
         }
         val now = clock.instant()
         val record = ApprovalDecision(ids.next(), request.id, current, caller.id, onBehalfOf, outcome, comment, now)
@@ -868,6 +864,7 @@ public class ApprovalService(
         val LOG: System.Logger = System.getLogger(ApprovalService::class.java.name)
         const val REQUEST_ENTITY = "ApprovalRequest"
         const val DELEGATION_ENTITY = "ApprovalDelegation"
+        const val STATUS_FORBIDDEN = 403
         const val STATUS_CONFLICT = 409
         const val STATUS_UNPROCESSABLE = 422
         const val RACE_ATTEMPTS = 2

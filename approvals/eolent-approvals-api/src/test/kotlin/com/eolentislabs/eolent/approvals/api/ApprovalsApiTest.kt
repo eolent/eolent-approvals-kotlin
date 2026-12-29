@@ -154,7 +154,7 @@ class ApprovalsApiTest
         fun `the requester cannot decide their own request`() {
             val made = submit(approver1)
             val own = decide(approver1, made)
-            assertEquals(422, own.status, "${own.body}")
+            assertEquals(403, own.status, "${own.body}")
             assertEquals("Approvals.Requests.OwnRequest", own.code)
         }
 
@@ -171,7 +171,7 @@ class ApprovalsApiTest
             val made = submit()
             val before = deniedEntries()
             val refused = decide(agent, made)
-            assertEquals(422, refused.status, "${refused.body}")
+            assertEquals(403, refused.status, "${refused.body}")
             assertEquals("Approvals.AgentsCannotDecide", refused.code)
             assertEquals("pending", requester.get("/api/v1/approvals/requests/${made.id()}").body["state"])
             val deadline = System.currentTimeMillis() + AUDIT_WAIT_MS
